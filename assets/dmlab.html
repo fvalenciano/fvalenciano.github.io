@@ -90,7 +90,7 @@ input[type=range].dmr { accent-color: var(--dm); }
 
   <!-- A: the swing ride -->
   <div class="text only-ride">
-    <p class="lead">On a swing ride, the chairs fly outwards as it speeds up, yet they keep going round. The chains pull every child towards the centre.</p>
+    <p class="lead">The same thing on a swing ride: the chairs fly outwards as it speeds up, yet they keep going round. The chains pull every child towards the centre.</p>
     <p>Cut the chains and each child leaves the circle in a straight line, along the tangent. Now hide the tower and the chains. If you still saw the children going round, you would know that <em>something you cannot see</em> is holding them to the centre.</p>
   </div>
   <div class="panel only-ride" aria-label="Ride controls">
@@ -110,8 +110,8 @@ input[type=range].dmr { accent-color: var(--dm); }
 
   <!-- B: the galaxy -->
   <div class="text only-gal">
-    <p class="lead">A galaxy is the same ride, with stars. We can measure how fast its stars go round, and they go fast: about 220 km/s, all the way out.</p>
-    <p>Add up everything that shines, stars and gas, and its pull is too weak to keep them at those speeds. The outer stars should fly off. They don't, so something unseen pulls them in: a halo of <em>dark matter</em>. Take it away, or add more, and watch.</p>
+    <p class="lead">A galaxy is a huge merry-go-round of stars. We can measure how fast its stars go round, and they go fast: about 220 km/s, all the way out.</p>
+    <p>Add up everything that shines, stars and gas, and its pull is too weak to keep them at those speeds. The outer stars should fly off. They don't, so something unseen pulls them in: a halo of <em>dark matter</em>. Take it away, or add more, and watch. For the same idea on a swing ride, open <b>B</b>.</p>
   </div>
   <div class="panel only-gal" aria-label="Galaxy controls">
     <h2>The galaxy</h2>
@@ -135,8 +135,8 @@ input[type=range].dmr { accent-color: var(--dm); }
 
 <div class="switch" role="group" aria-label="Lab part">
   <span>lab</span>
-  <a href="#ride" id="toRide">A · example</a>
-  <a href="#galaxy" id="toGal">B · galaxy</a>
+  <a href="#galaxy" id="toGal">A · galaxy</a>
+  <a href="#ride" id="toRide">B · an everyday example</a>
 </div>
 
 <script>
@@ -145,7 +145,7 @@ input[type=range].dmr { accent-color: var(--dm); }
   const TAU = Math.PI * 2, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = id => document.getElementById(id);
   const cv = $("cv"), ctx = cv.getContext("2d");
-  let W = 0, H = 0, dpr = 1, mode = "ride";
+  let W = 0, H = 0, dpr = 1, mode = "galaxy";
   let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * rnd()); };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
