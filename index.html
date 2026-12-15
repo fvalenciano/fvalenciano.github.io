@@ -128,19 +128,9 @@ html, body { overflow-x: clip; }
 .paper .chips { margin-top: .2rem; }
 .pub .title { font-weight: 600; color: var(--ink); line-height: 1.45; text-wrap: pretty; }
 a.title:hover { color: var(--accent); text-decoration: none; }
-/* ---------- the explore cursor over the research doors ---------- */
-#exploreCursor { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; width: 0; height: 0; }
-#exploreCursor .ec { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
-  border: 1.5px solid var(--dm); background: color-mix(in srgb, var(--dm) 14%, transparent); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
-  transform: scale(.25); opacity: 0; transition: transform .28s cubic-bezier(.2, .9, .3, 1.3), opacity .2s; }
-#exploreCursor.on .ec { transform: scale(1); opacity: 1; }
-#exploreCursor.down .ec { transform: scale(.86); }
-#exploreCursor .ec-lbl { font-family: var(--mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dm); }
-#exploreCursor .ec-orbit { position: absolute; inset: -1px; border-radius: 50%; animation: ec-spin 2.4s linear infinite; }
-#exploreCursor .ec-orbit::after { content: ""; position: absolute; left: 50%; top: -4px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--dm); box-shadow: 0 0 10px var(--dm); }
-@keyframes ec-spin { to { transform: rotate(360deg); } }
-@media (hover: hover) and (pointer: fine) { html.ec-ready .research-block .line.door, html.ec-ready .research-block .line.door * { cursor: none; } }
-@media (prefers-reduced-motion: reduce) { #exploreCursor .ec-orbit { animation: none; } #exploreCursor .ec { transition: opacity .2s; } }
+/* ---------- over the research doors the pointer becomes a gold star that leaves stardust ---------- */
+#dustCursor { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { html.dust-ready .research-block .line.door, html.dust-ready .research-block .line.door * { cursor: none; } }
 /* ---------- justified text ---------- */
 main p:not(.lbl):not(.role):not(.kicker):not(.byline):not(.ask):not(.reach):not(.chooser-h):not(.n):not(.dmback):not(.cc-read):not(.posts-empty), main li, main figcaption, .colophon-text p { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
 /* ---------- a story with two versions ---------- */
@@ -436,7 +426,7 @@ html[data-page="lab"] .wrap, html[data-page="ufdlab"] .wrap { max-width: calc(96
 html[data-page="lab"] .layout > main, html[data-page="ufdlab"] .layout > main { padding-block: 1.4rem 1rem; }
 </style>
 
-<div id="exploreCursor" aria-hidden="true"><div class="ec"><span class="ec-orbit"></span><span class="ec-lbl">explore</span></div></div>
+<canvas id="dustCursor" aria-hidden="true"></canvas>
 <canvas id="skyField" class="skycv" aria-hidden="true"></canvas>
 <canvas id="skyGl" class="skycv" aria-hidden="true"></canvas>
 <canvas id="skyGam" class="skycv" aria-hidden="true"></canvas>
@@ -4485,7 +4475,7 @@ window.GAMMA_MOLL = "assets/gamma_moll.webp";
         }
         var sp = screen(v, M.d.sub), rr = Math.max(16, 7 * v.scale), on = n ? 0 : (hoverSub ? 1 : 0.6);
         out += '<g opacity="' + (show * on).toFixed(3) + '"><circle cx="' + sp[0] + '" cy="' + sp[1] + '" r="' + rr + '" fill="none" stroke="' + ink + '" stroke-width="' + (hoverSub ? 1.5 : 1) + '" stroke-dasharray="3 4"/>' +
-          '<text x="' + (sp[0] + rr + 120 > W ? sp[0] - rr - 8 : sp[0] + rr + 8) + '" y="' + (sp[1] + 4) + '" text-anchor="' + (sp[0] + rr + 120 > W ? "end" : "start") + '" fill="' + ink + '">' + (hoverSub ? "let's go in" : "a dwarf galaxy") + '</text></g>';
+          '<text x="' + (sp[0] + rr + 120 > W ? sp[0] - rr - 8 : sp[0] + rr + 8) + '" y="' + (sp[1] + 4) + '" text-anchor="' + (sp[0] + rr + 120 > W ? "end" : "start") + '" fill="' + ink + '">' + (window.__lang === "es" ? "una galaxia enana" : "a dwarf galaxy") + '</text></g>';
       }
     }
     return out;
@@ -5246,25 +5236,67 @@ document.addEventListener("click", function (e) {
 });
 </script>
 <script>
-/* ---- over the two research doors the pointer becomes a gold "explore" ring with a dot in orbit ---- */
+/* ---- over the two research doors the pointer becomes a small gold star; moving it leaves a trail of stardust,
+   and a click goes off like a little supernova on the way in ---- */
 (function () {
   if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  var el = document.getElementById("exploreCursor"), lbl = el && el.querySelector(".ec-lbl"); if (!el) return;
-  document.documentElement.classList.add("ec-ready");
-  var x = -100, y = -100, raf = 0, door = null;
-  function place() { raf = 0; el.style.transform = "translate3d(" + x + "px," + y + "px,0)"; }
-  document.addEventListener("pointermove", function (e) {
-    x = e.clientX; y = e.clientY; if (!raf) raf = requestAnimationFrame(place);
-    var d = e.target.closest && e.target.closest(".research-block .line.door");
-    if (d !== door) {
-      door = d; el.classList.toggle("on", !!d);
-      if (d) lbl.textContent = window.__lang === "es" ? (d.classList.contains("door-dw") ? "entrar" : "explorar") : (d.classList.contains("door-dw") ? "zoom in" : "explore");
+  var cv = document.getElementById("dustCursor"); if (!cv) return;
+  var still = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
+  root.classList.add("dust-ready");
+  var c = cv.getContext("2d"), W = 0, H = 0, dpr = 1, P = [], x = -100, y = -100, px = x, py = y, on = 0, door = null, raf = 0, last = 0, spin = 0, col = "#ECC66A";
+  function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+  function colour() { col = getComputedStyle(root).getPropertyValue("--dm").trim() || col; }
+  function emit(n, burst) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.2832, s = burst ? 50 + 190 * Math.random() : 6 + 16 * Math.random();
+      P.push({ x: x + (burst ? 0 : (Math.random() - 0.5) * 6), y: y + (burst ? 0 : (Math.random() - 0.5) * 6), vx: Math.cos(a) * s + (burst ? 0 : (px - x) * 0.6), vy: Math.sin(a) * s + (burst ? 0 : (py - y) * 0.6),
+        life: 0, max: burst ? 0.7 + 0.6 * Math.random() : 0.7 + 0.7 * Math.random(), r: burst ? 1.2 + 2 * Math.random() : 0.9 + 1.7 * Math.random() });
     }
+  }
+  function star(cx, cy, R, a) {
+    // a four-pointed sparkle: two thin diamonds, one turned 45 degrees and shorter
+    c.save(); c.translate(cx, cy); c.rotate(a);
+    for (var k = 0; k < 2; k++) {
+      var L = k ? R * 0.55 : R, w = k ? R * 0.12 : R * 0.17;
+      c.beginPath(); c.moveTo(0, -L); c.lineTo(w, 0); c.lineTo(0, L); c.lineTo(-w, 0); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(-L, 0); c.lineTo(0, w); c.lineTo(L, 0); c.lineTo(0, -w); c.closePath(); c.fill();
+      c.rotate(Math.PI / 4);
+    }
+    c.restore();
+  }
+  function frame(t) {
+    raf = 0;
+    var dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+    on += ((door ? 1 : 0) - on) * (1 - Math.exp(-dt * 14));
+    if (!still) spin += dt * 0.9;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    c.fillStyle = col;
+    P = P.filter(function (p) { p.life += dt; return p.life < p.max; });
+    P.forEach(function (p) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94;
+      var f = 1 - p.life / p.max; c.globalAlpha = Math.min(1, f * 1.2); c.beginPath(); c.arc(p.x, p.y, p.r * (0.6 + 0.4 * f), 0, 6.2832); c.fill();
+    });
+    if (on > 0.02) {
+      var g = c.createRadialGradient(x, y, 0, x, y, 22 * on); g.addColorStop(0, col); g.addColorStop(1, "transparent");
+      c.globalAlpha = 0.28 * on; c.fillStyle = g; c.beginPath(); c.arc(x, y, 22 * on, 0, 6.2832); c.fill();
+      c.globalAlpha = on; c.fillStyle = col; star(x, y, 13 * (0.4 + 0.6 * on) * (1 + 0.06 * Math.sin(t / 260)), spin);
+    }
+    c.globalAlpha = 1;
+    px = x; py = y;
+    if (on > 0.02 || P.length) raf = requestAnimationFrame(frame); else c.clearRect(0, 0, W, H);
+  }
+  function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+  document.addEventListener("pointermove", function (e) {
+    x = e.clientX; y = e.clientY;
+    var d = e.target.closest && e.target.closest(".research-block .line.door");
+    if (d !== door) { door = d; if (d) colour(); }
+    if (door && !still) emit(3, false);
+    if (door || P.length) kick();
   }, { passive: true });
-  document.addEventListener("pointerdown", function () { if (door) el.classList.add("down"); });
-  document.addEventListener("pointerup", function () { el.classList.remove("down"); });
-  addEventListener("hashchange", function () { door = null; el.classList.remove("on", "down"); });
-  document.addEventListener("pointerleave", function () { door = null; el.classList.remove("on"); });
+  document.addEventListener("pointerdown", function () { if (door) { emit(still ? 0 : 46, true); kick(); } });
+  addEventListener("hashchange", function () { door = null; kick(); });
+  document.addEventListener("pointerleave", function () { door = null; kick(); });
+  addEventListener("resize", size); size(); colour();
 })();
 </script>
 <script>
